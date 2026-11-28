@@ -3,6 +3,7 @@
 
 library(shiny)
 library(bslib)
+library(bsicons)
 library(tidyverse)
 
 # load data
@@ -48,7 +49,7 @@ ui <- page_sidebar(
       h2('Home'),
       layout_columns(
         col_widths = c(5, 7),
-        
+## Page 1 ----
         card(
           card_header('Overview'),
           card_body(
@@ -73,8 +74,22 @@ ui <- page_sidebar(
             )
           )
         ),
+# right panel
         card(
-          card_header('Distributions'),
+          card_header('Who is Taking Supplements?'),
+          # top bar
+          layout_columns(
+            col_widths = c(3, 3, 3, 3),
+            div(
+              value_box(
+                title = 'Total # of Participants',
+                textOutput('total_n'),
+                showcase = bs_icon('people'),
+                showcase_layout = 'bottom'
+              )
+            )
+          ),
+          # plots
           layout_columns(
             col_widths = c(6, 6),
             
@@ -86,13 +101,13 @@ ui <- page_sidebar(
         )
       )
     ),
-    
+## Page 2 ----    
     nav_panel(
       'data',
       value = 'explore',
       h2('Explore')
     ),
-    
+## Page 3 ----    
     nav_panel(
       'Learn',
       value = 'learn',
@@ -109,7 +124,9 @@ server <- function(input, output) {
       selected = input$main_nav
     )
   })
-## Page 1 plots ----  
+## Page 1 plots ---- 
+  
+  output$total_n <- renderText(n_distinct(dat$SEQN))
   output$gender <- renderPlot(
     ggplot(dat, aes(RIAGENDR, fill = RIAGENDR)) +
       geom_bar(color = 'black') +
@@ -118,7 +135,8 @@ server <- function(input, output) {
       labs(
         title = 'Gender Distribution',
         y = 'Count'
-      )
+      ) +
+      theme(legend.position = 'none')
     
   )
   output$age <- renderPlot(
