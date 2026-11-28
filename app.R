@@ -74,7 +74,15 @@ ui <- page_sidebar(
           )
         ),
         card(
-          card_header('Distributions')
+          card_header('Distributions'),
+          layout_columns(
+            col_widths = c(6, 6),
+            
+            div(plotOutput('gender'),
+                plotOutput('age')
+                )
+            
+           )
         )
       )
     ),
@@ -101,7 +109,27 @@ server <- function(input, output) {
       selected = input$main_nav
     )
   })
-  
+## Page 1 plots ----  
+  output$gender <- renderPlot(
+    ggplot(dat, aes(RIAGENDR, fill = RIAGENDR)) +
+      geom_bar(color = 'black') +
+      theme_classic() +
+      scale_fill_manual(values = c('Male' = 'lightblue', 'Female' = 'pink')) +
+      labs(
+        title = 'Gender Distribution',
+        y = 'Count'
+      )
+    
+  )
+  output$age <- renderPlot(
+    ggplot(dat, aes(RIDAGEYR)) +
+      geom_density(colour = 'black', fill = 'lightgrey') +
+      theme_classic() +
+      labs(
+        title = 'Age Distribution',
+        y = 'Density'
+      )
+  )
 }
 
 # Run the application -----------------------------------------------------
