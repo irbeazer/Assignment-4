@@ -84,14 +84,16 @@ ui <- page_sidebar(
               value_box(
                 title = 'Total # of Participants',
                 textOutput('total_n'),
-                showcase = bs_icon('people')
+                showcase = bs_icon('people'),
+                theme = 'text-green'
               )
             ),
             div(
               value_box(
                 title = 'Mean Age',
                 textOutput('mean_age'),
-                showcase = bs_icon('cake2')
+                showcase = bs_icon('cake2'),
+                theme = 'text-cyan'
               )
             )
           ),
@@ -101,7 +103,10 @@ ui <- page_sidebar(
             
             div(plotOutput('gender'),
                 plotOutput('age')
-                )
+                ),
+            
+            div(plotOutput('supp'),
+                plotOutput('ethnic'))
             
            )
         )
@@ -157,6 +162,33 @@ server <- function(input, output) {
         title = 'Age Distribution',
         y = 'Density'
       )
+  )
+  
+  output$supp <- renderPlot(
+    ggplot(dat, aes(DSD010, fill = DSD010)) +
+      geom_bar(color = 'black')+
+      theme_classic() +
+      theme(legend.position = 'none') +
+      scale_fill_brewer(palette = 'Set2') +
+      labs(
+        title = 'Supplement Use',
+        y = 'Count'
+      )
+  )
+  
+  output$ethnic <- renderPlot(
+    ggplot(dat, aes(RIDRETH3, fill = RIDRETH3)) +
+      geom_bar(color = 'black') +
+      theme_classic() +
+      theme(legend.position = 'none') +
+      scale_fill_brewer(palette = 'Set2') +
+      labs(
+        title = 'Race/Ethnicity',
+        y = 'Count',
+        x = 'Race and Hispanic Origin'
+      ) +
+      coord_flip()
+      
   )
 }
 
