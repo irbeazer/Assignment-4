@@ -3,6 +3,7 @@
 
 library(shiny)
 library(bslib)
+library(bsicons)
 library(tidyverse)
 
 # load data
@@ -45,15 +46,79 @@ ui <- page_sidebar(
     nav_panel(
       'Overview',
       value = 'home',
-      h2('Overview')
+      h2('Home'),
+      layout_columns(
+        col_widths = c(5, 7),
+## Page 1 ----
+        card(
+          card_header('Overview'),
+          card_body(
+            h4('Project'),
+            p(
+              'This app allows users to explore potential relationships between various demographics and dietary supplement use.'
+            ),
+            h4('Data'),
+            p('The data used in this project comes from the August 2021-August 2023 cycle of the ',
+            a('National Health and Nutrition Examination Survey (NHANES).',
+            href = 'https://www.cdc.gov/nchs/nhanes/index.html',
+            target = '_blank'),
+            br(),
+            'The NHANES is a survey conducted in two-year cycles throughout the 50 states and Washington D.C. that uses complex multistage probability sampling to represent the general, non-institutionalized United States population. NHANES oversamples certain population subgroups to increase the reliability and precision of health status indicator estimates for these particular subgroups. The survey consists of two portions: an interview, including demographic, socioeconomic, dietary, and health-related questions, and a physical examination, including medical, dental, and physiological measurements and laboratory tests. Survey information includes data on the prevalence of multiple diseases as well as associated risk factors and exposures. The survey was administered to either participants or their proxies. Screeners interviewed participants who were 16 years or older and emancipated minors. For participants who were under the age of 16 years old and for those who could not answer the survey questions, an adult proxy answered on their behalf. Participation in the NHANES was by invitation only.',
+            br(),
+            br(),
+            'The two datasets used for this project are:'
+            ),
+            tags$ul(
+              tags$li('Demographic Variables and Sample Weights'),
+              tags$li('Dietary Supplement Use 30-Day - Total Dietary Supplements')
+            )
+          )
+        ),
+# right panel
+        card(
+          card_header('Who is Taking Supplements?'),
+          # top bar
+          layout_columns(
+            col_widths = c(6, 6),
+            div(
+              value_box(
+                title = 'Total # of Participants',
+                textOutput('total_n'),
+                showcase = bs_icon('people'),
+                theme = 'text-green'
+              )
+            ),
+            div(
+              value_box(
+                title = 'Mean Age',
+                textOutput('mean_age'),
+                showcase = bs_icon('cake2'),
+                theme = 'text-cyan'
+              )
+            )
+          ),
+          # plots
+          layout_columns(
+            col_widths = c(6, 6),
+            
+            div(plotOutput('gender'),
+                plotOutput('age')
+                ),
+            
+            div(plotOutput('supp'),
+                plotOutput('ethnic'))
+            
+           )
+        )
+      )
     ),
-    
+## Page 2 ----    
     nav_panel(
       'data',
       value = 'explore',
       h2('Explore')
     ),
-    
+## Page 3 ----    
     nav_panel(
       'Learn',
       value = 'learn',
@@ -70,7 +135,61 @@ server <- function(input, output) {
       selected = input$main_nav
     )
   })
+## Page 1 plots ---- 
+  # data for cards
+  output$total_n <- renderText(n_distinct(dat$SEQN))
+  output$mean_age <- renderText({
+    round(mean(dat$RIDAGEYR, na.rm = TRUE), 2)
+          })
+  # plots
+  output$gender <- renderPlot(
+    ggplot(dat, aes(RIAGENDR, fill = RIAGENDR)) +
+      geom_bar(color = 'black') +
+      theme_classic() +
+      scale_fill_manual(values = c('Male' = 'lightblue', 'Female' = 'pink')) +
+      labs(
+        title = 'Gender Distribution',
+        y = 'Count'
+      ) +
+      theme(legend.position = 'none')
+    
+  )
+  output$age <- renderPlot(
+    ggplot(dat, aes(RIDAGEYR)) +
+      geom_density(colour = 'black', fill = 'lightgrey') +
+      theme_classic() +
+      labs(
+        title = 'Age Distribution',
+        y = 'Density'
+      )
+  )
   
+  output$supp <- renderPlot(
+    ggplot(dat, aes(DSD010, fill = DSD010)) +
+      geom_bar(color = 'black')+
+      theme_classic() +
+      theme(legend.position = 'none') +
+      scale_fill_brewer(palette = 'Set2') +
+      labs(
+        title = 'Supplement Use',
+        y = 'Count'
+      )
+  )
+  
+  output$ethnic <- renderPlot(
+    ggplot(dat, aes(RIDRETH3, fill = RIDRETH3)) +
+      geom_bar(color = 'black') +
+      theme_classic() +
+      theme(legend.position = 'none') +
+      scale_fill_brewer(palette = 'Set2') +
+      labs(
+        title = 'Race/Ethnicity',
+        y = 'Count',
+        x = 'Race and Hispanic Origin'
+      ) +
+      coord_flip()
+      
+  )
 }
 
 # Run the application -----------------------------------------------------
