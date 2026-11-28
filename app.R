@@ -79,21 +79,19 @@ ui <- page_sidebar(
           card_header('Who is Taking Supplements?'),
           # top bar
           layout_columns(
-            col_widths = c(3, 3, 3, 3),
+            col_widths = c(6, 6),
             div(
               value_box(
                 title = 'Total # of Participants',
                 textOutput('total_n'),
-                showcase = bs_icon('people'),
-                showcase_layout = 'bottom'
+                showcase = bs_icon('people')
               )
             ),
             div(
               value_box(
                 title = 'Mean Age',
                 textOutput('mean_age'),
-                showcase = bs_icon('cake2'),
-                showcase_layout = 'bottom'
+                showcase = bs_icon('cake2')
               )
             )
           ),
