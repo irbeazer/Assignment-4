@@ -87,6 +87,14 @@ ui <- page_sidebar(
                 showcase = bs_icon('people'),
                 showcase_layout = 'bottom'
               )
+            ),
+            div(
+              value_box(
+                title = 'Mean Age',
+                textOutput('mean_age'),
+                showcase = bs_icon('cake2'),
+                showcase_layout = 'bottom'
+              )
             )
           ),
           # plots
@@ -125,8 +133,12 @@ server <- function(input, output) {
     )
   })
 ## Page 1 plots ---- 
-  
+  # data for cards
   output$total_n <- renderText(n_distinct(dat$SEQN))
+  output$mean_age <- renderText({
+    round(mean(dat$RIDAGEYR, na.rm = TRUE), 2)
+          })
+  # plots
   output$gender <- renderPlot(
     ggplot(dat, aes(RIAGENDR, fill = RIAGENDR)) +
       geom_bar(color = 'black') +
