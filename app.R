@@ -21,6 +21,7 @@ ui <- page_sidebar(
     
     navset_pill_list(
       id = "main_nav",
+      widths = c(12, 1),
       
       nav_panel(
         "Overview",
