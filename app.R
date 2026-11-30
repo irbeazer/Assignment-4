@@ -47,7 +47,6 @@ ui <- page_sidebar(
     nav_panel(
       'Overview',
       value = 'home',
-      h2('Home'),
       layout_columns(
         col_widths = c(5, 7),
 ## Page 1 ----
