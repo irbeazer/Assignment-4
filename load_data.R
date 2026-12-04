@@ -21,7 +21,7 @@ demo_orig <- read_xpt('DEMO_L.xpt')
 #select variables needed for app
 demo <- demo_orig %>% select(
   SEQN, RIDSTATR, RIAGENDR, RIDAGEYR, RIDRETH3, DMDEDUC2, DMDMARTZ,
-  RIDEXPRG, DMDHHSIZ, INDFMPIR
+  RIDEXPRG, DMDHHSIZ, INDFMPIR, WTINT2YR, SDMVSTRA, SDMVPSU
 )
 
 ## clean variables ----

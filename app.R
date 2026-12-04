@@ -5,6 +5,7 @@ library(shiny)
 library(bslib)
 library(bsicons)
 library(tidyverse)
+library(scales)
 
 # load data
 source('load_data.R')
@@ -33,6 +34,19 @@ overview <- list(
     tags$li('Dietary Supplement Use 30-Day - Total Dietary Supplements')
   )
 )
+
+gender.plot <- ggplot(dat, aes(x = RIAGENDR, weight = WTINT2YR))+
+  geom_bar(aes(y = after_stat(count/sum(count)),  fill = RIAGENDR),
+           color = 'black') +
+  theme_classic() +
+  scale_fill_manual(values = c('Male' = 'lightblue', 'Female' = 'pink')) +
+  scale_y_continuous(labels = percent_format())+
+  labs(
+    title = 'Gender Distribution',
+    y = 'Proportion'
+  ) +
+  theme(legend.position = 'none')
+  
 ## Page 2 ----
 
 ## Page 3 ----
@@ -152,18 +166,8 @@ server <- function(input, output) {
     round(mean(dat$RIDAGEYR, na.rm = TRUE), 2)
           })
   # plots
-  output$gender <- renderPlot(
-    ggplot(dat, aes(RIAGENDR, fill = RIAGENDR)) +
-      geom_bar(color = 'black') +
-      theme_classic() +
-      scale_fill_manual(values = c('Male' = 'lightblue', 'Female' = 'pink')) +
-      labs(
-        title = 'Gender Distribution',
-        y = 'Count'
-      ) +
-      theme(legend.position = 'none')
-    
-  )
+  output$gender <- renderPlot(gender.plot)
+  
   output$age <- renderPlot(
     ggplot(dat, aes(RIDAGEYR)) +
       geom_density(colour = 'black', fill = 'lightgrey') +
