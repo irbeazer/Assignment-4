@@ -64,7 +64,7 @@ supp.plot <- ggplot(dat, aes(DSD010, fill = DSD010, weight = WTINT2YR)) +
   scale_y_continuous(labels = percent_format()) +
   labs(
     title = 'Supplement Use',
-    y = 'Count'
+    y = 'Proportion'
   )
 
 ethn.plot <- ggplot(dat, aes(RIDRETH3, fill = RIDRETH3, weight = WTINT2YR)) +
@@ -76,7 +76,7 @@ ethn.plot <- ggplot(dat, aes(RIDRETH3, fill = RIDRETH3, weight = WTINT2YR)) +
   scale_y_continuous(labels = percent_format()) +
   labs(
     title = 'Race/Ethnicity',
-    y = 'Count',
+    y = 'Proportion',
     x = 'Race and Hispanic Origin'
   ) +
   coord_flip()
