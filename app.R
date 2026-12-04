@@ -53,7 +53,33 @@ age.plot <- ggplot(dat, aes(RIDAGEYR, weight = WTINT2YR)) +
   labs(
     title = 'Age Distribution',
     y = 'Density'
-  )  
+  )
+
+supp.plot <- ggplot(dat, aes(DSD010, fill = DSD010, weight = WTINT2YR)) +
+  geom_bar(aes(y = after_stat(count/sum(count))),
+           color = 'black')+
+  theme_classic() +
+  theme(legend.position = 'none') +
+  scale_fill_brewer(palette = 'Set2') +
+  scale_y_continuous(labels = percent_format()) +
+  labs(
+    title = 'Supplement Use',
+    y = 'Count'
+  )
+
+ethn.plot <- ggplot(dat, aes(RIDRETH3, fill = RIDRETH3, weight = WTINT2YR)) +
+  geom_bar(aes(y = after_stat(count/sum(count))),
+           color = 'black') +
+  theme_classic() +
+  theme(legend.position = 'none') +
+  scale_fill_brewer(palette = 'Set2') +
+  scale_y_continuous(labels = percent_format()) +
+  labs(
+    title = 'Race/Ethnicity',
+    y = 'Count',
+    x = 'Race and Hispanic Origin'
+  ) +
+  coord_flip()
 ## Page 2 ----
 
 ## Page 3 ----
@@ -177,32 +203,9 @@ server <- function(input, output) {
   
   output$age <- renderPlot(age.plot)
   
-  output$supp <- renderPlot(
-    ggplot(dat, aes(DSD010, fill = DSD010)) +
-      geom_bar(color = 'black')+
-      theme_classic() +
-      theme(legend.position = 'none') +
-      scale_fill_brewer(palette = 'Set2') +
-      labs(
-        title = 'Supplement Use',
-        y = 'Count'
-      )
-  )
+  output$supp <- renderPlot(supp.plot)
   
-  output$ethnic <- renderPlot(
-    ggplot(dat, aes(RIDRETH3, fill = RIDRETH3)) +
-      geom_bar(color = 'black') +
-      theme_classic() +
-      theme(legend.position = 'none') +
-      scale_fill_brewer(palette = 'Set2') +
-      labs(
-        title = 'Race/Ethnicity',
-        y = 'Count',
-        x = 'Race and Hispanic Origin'
-      ) +
-      coord_flip()
-      
-  )
+  output$ethnic <- renderPlot(ethn.plot)
 }
 
 # Run the application -----------------------------------------------------
