@@ -46,7 +46,14 @@ gender.plot <- ggplot(dat, aes(x = RIAGENDR, weight = WTINT2YR))+
     y = 'Proportion'
   ) +
   theme(legend.position = 'none')
-  
+
+age.plot <- ggplot(dat, aes(RIDAGEYR, weight = WTINT2YR)) +
+  geom_density(colour = 'black', fill = 'lightgrey') +
+  theme_classic() +
+  labs(
+    title = 'Age Distribution',
+    y = 'Density'
+  )  
 ## Page 2 ----
 
 ## Page 3 ----
@@ -168,15 +175,7 @@ server <- function(input, output) {
   # plots
   output$gender <- renderPlot(gender.plot)
   
-  output$age <- renderPlot(
-    ggplot(dat, aes(RIDAGEYR)) +
-      geom_density(colour = 'black', fill = 'lightgrey') +
-      theme_classic() +
-      labs(
-        title = 'Age Distribution',
-        y = 'Density'
-      )
-  )
+  output$age <- renderPlot(age.plot)
   
   output$supp <- renderPlot(
     ggplot(dat, aes(DSD010, fill = DSD010)) +
