@@ -586,16 +586,16 @@ ui <- page_sidebar(
                #Population summary
                fluidRow(
                  column(3,
-                        h4( "Total Participants"),
-                        textOutput("total_participants")
+                        h4( "Survey Participants"),
+                        textOutput("participants")
+                 ),
+                 column(3,
+                        h4("Population Represented"),
+                        textOutput("population")
                  ),
                  column(3,
                         h4("Mean Age"),
                         textOutput("mean_age")
-                 ),
-                 column(3,
-                        h4("Interviewed Only"),
-                        textOutput("interviewed_only")
                  ),
                  column(3,
                         h4("Interviewed & Examined"),
@@ -698,6 +698,18 @@ server <- function(input, output) {
   output$ethnic <- renderPlot(ethn.plot)
 
 ## Page 2 ----
+  ### Data elements ----
+  use.dat <- reactive({
+    dat %>%
+      filter(
+        (input$gender.filter == 'No Filter' | RIAGENDR == input$gender.filter),
+        (input$ethn.filter == 'No Filter' | RIDRETH3 == input$ethn.filter),
+        (input$edu.filter == 'No Filter' | DMDEDUC2 == input$edu.filter),
+        (input$mart.filter == 'No Filter' | DMDMARTZ == input$mart.filter)
+      )
+  })
+  
+  ### Visualizations ----
   # Visualization title
   output$plot_title <- renderText({
     if (input$analysis_type == "use") {
@@ -710,11 +722,11 @@ server <- function(input, output) {
   })
   
   #Population Summary
-  output$total_participants <- renderText({"TBD"})
+  output$participants <- renderText({nrow(use.dat())})
   
   output$mean_age <- renderText({"TBD"})
   
-  output$interviewed_only <- renderText({"TBD"})
+  output$population <- renderText({sum(use.dat()$WTINT2YR, na.rm = TRUE)})
   
   output$interviewed_examined <- renderText({"TBD"})
   
@@ -726,13 +738,7 @@ server <- function(input, output) {
   
   #Results table placeholder
   output$summary_table <- renderTable({
-    data.frame(
-      Group = c("Group 1", "Group 2"),
-      n = c(NA, NA),
-      Mean = c(NA, NA),
-      Max = c(NA, NA),
-      Min = c(NA, NA)
-    )
+    use.dat()
   })
 ## Page 3 ----
   # Retrieve selected nutrient information
