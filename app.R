@@ -806,35 +806,38 @@ server <- function(input, output, session) {
     ))
     
     ggplot(plot.dat, aes(.data[[input$x.axis]], DSDCOUNT))+
-      geom_col()
+      geom_col() 
   })
   
   #Results table placeholder
-  output$summary_table <- renderTable({
-    
-    tab <- use.dat() %>%
-      group_by(.data[[input$x.axis]]) %>%
-      summarise(
-        Population = sum(WTINT2YR, na.rm = TRUE),
-        min = min(.data[[input$y.axis]], na.rm = TRUE),
-        max = max(.data[[input$y.axis]], na.rm = TRUE),
-        .groups = 'drop'
-      ) %>%
-      rename(!!x.label() := any_of(input$x.axis))
-    
-    avg <- as.data.frame(
-      svybys(
+  summ <- reactive({
+    use.dat() %>%
+    group_by(.data[[input$x.axis]]) %>%
+    summarise(
+      Population = sum(WTINT2YR, na.rm = TRUE),
+      min = min(.data[[input$y.axis]], na.rm = TRUE),
+      max = max(.data[[input$y.axis]], na.rm = TRUE),
+      .groups = 'drop'
+    ) %>%
+    rename(!!x.label() := any_of(input$x.axis))
+  })
+  
+  avg <- reactive({
+    as.data.frame(
+    svybys(
       as.formula(paste('~', input$y.axis)),
       as.formula(paste('~', input$x.axis)),
       svymean,
       na.rm = TRUE,
       design = design()
     )) %>%
-      rename(!!x.label() := any_of(input$x.axis),
-             'mean' = any_of(input$y.axis))
-
-   left_join(tab, avg)
+    rename(!!x.label() := any_of(input$x.axis),
+           'mean' = any_of(input$y.axis))
   })
+  tab <- reactive(left_join(summ(), avg()))
+  
+  output$summary_table <- renderTable(tab())
+  
 ## Page 3 ----
   # Retrieve selected nutrient information
   selected_nutrient <- reactive({
