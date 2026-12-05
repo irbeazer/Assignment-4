@@ -6,14 +6,16 @@ library(bslib)
 library(bsicons)
 library(tidyverse)
 library(scales)
-
+library(survey)
+options(survey.lonely.psu = "adjust")
 # load data
 source('load_data.R')
 
 # Variables and stuff -----------------------------------------------------
-
+age.min <- min(dat$RIDAGEYR)
+age.max <- max(dat$RIDAGEYR)
 ## Page 1 ----
-overview <- list(
+app.overview <- list(
   h4('Project'),
   p(
     'This app allows users to explore potential relationships between various demographics and dietary supplement use.'
@@ -465,7 +467,7 @@ ui <- page_sidebar(
         card(
           card_header('Overview'),
           card_body(
-            overview
+            app.overview
           )
         ),
 # right panel
@@ -485,7 +487,7 @@ ui <- page_sidebar(
             div(
               value_box(
                 title = 'Mean Age',
-                textOutput('mean_age'),
+                textOutput('static_age'),
                 showcase = bs_icon('cake2'),
                 theme = 'text-cyan'
               )
@@ -510,51 +512,115 @@ ui <- page_sidebar(
     nav_panel(
       'data',
       value = 'explore',
-      h2('Explore'),
+      h2('Explore the Data'),
       fluidRow(
         
         #Left section
         column(3,
                
                #Demographic filters
-               h3("Demographic Filters"),
+               h3("Compare"),
                
-               actionButton("reset_demographics", "Reset"),
+               selectInput(
+                 'x.axis', label = 'Demographic',
+                 choices = c(
+                   'Gender' = 'RIAGENDR',
+                   'Age' = 'RIDAGEYR',
+                   'Race/Ethnicity' = 'RIDRETH3',
+                   'Education' = 'DMDEDUC2',
+                   'Marital Status' = 'DMDMARTZ',
+                   'Pregnancy Status' = 'RIDEXPRG'
+                 )
+                 ),
                
+               selectInput(
+                 'y.axis', label = 'Supplement',
+                 choices = c(
+                  'Number of Daily Supplements' = 'DSDCOUNT',
+                  'Lycopene' = 'DSQTLYCO', 
+                  'Lutein + zeaxanthin' = 'DSQTLZ', 
+                  'Thiamin (Vit B1)' = 'DSQTVB1', 
+                  'Riboflavin (Vit B2)' = 'DSQTVB2',
+                  'Niacin' = 'DSQTNIAC', 
+                  'Viatmin B6' = 'DSQTVB6', 
+                  'Folic Acid' = 'DSQTFA', 
+                  'Choline' = 'DSQTCHL',
+                  'Viatmin B12' = 'DSQTVB12', 
+                  'Vitamin C' = 'DSQTVC', 
+                  'Vitamin K' = 'DSQTVK',
+                  'Vitamin D (D2 + D3)' = 'DSQTVD', 
+                  'Calcium' = 'DSQTCALC', 
+                  'Phosphorus' = 'DSQTPHOS',
+                  'Magnesium' = 'DSQTMAGN', 
+                  'Iron' = 'DSQTIRON', 
+                  'Zinc' = 'DSQTZINC', 
+                  'Copper' = 'DSQTCOPP', 
+                  'Sodium' = 'DSQTSODI',
+                  'Potassium' = 'DSQTPOTA', 
+                  'Selenium' = 'DSQTSELE', 
+                  'Iodine' = 'DSQTIODI', 
+                  'Caffeine' = 'DSQTCAFF')
+               ),
                hr(),
+               h4('Filters'),
                
-               #Supplement analysis
-               h3("Supplement analysis"),
+               sliderInput('age.filter', label = 'Age (years)',
+                      min = age.min, max = age.max,
+                      value = c(age.min, max = age.max)),
                
-               actionButton("reset_supplements", "Reset")),
+               selectInput(
+                 'gender.filter', label = 'Gender',
+                  choices = c('No Filter', levels(dat$RIAGENDR))
+                 ),
+               
+               selectInput(
+                 'ethn.filter',label = 'Race/Ethnicity',
+                  choices = c('No Filter', levels(dat$RIDRETH3))
+                 ),
+               
+               selectInput(
+                 'edu.filter', label = 'Education Level',
+                 choices = c('No Filter', levels(dat$DMDEDUC2))
+               ),
+               
+               selectInput(
+                 'mart.filter', label = 'Marital Status',
+                 choices = c('No Filter', levels(dat$DMDMARTZ))
+               ),
+               
+               actionButton("reset_filter", "Reset")
+               
+               ),
         
         #Right Section
         column(9,
                #Analysis tabs
-               tabsetPanel(
-                 id = "analysis_type",
-                 tabPanel("Supplement Use", value = "use"),
-                 tabPanel("Supplement Count", value = "count"),
-                 tabPanel("Nutrient Totals", value = "nutrients")
-               ),
+               # tabsetPanel(
+               #   id = "analysis_type",
+               #   tabPanel("Supplement Use", value = "use"),
+               #   tabPanel("Supplement Count", value = "count"),
+               #   tabPanel("Nutrient Totals", value = "nutrients")
+               # ),
                
                #Population summary
                fluidRow(
-                 column(3,
-                        h4( "Total Participants"),
-                        textOutput("total_participants")
+                 column(4,
+                        value_box(
+                          title = 'Survey Participants',
+                          textOutput("participants")
+                        )
                  ),
-                 column(3,
-                        h4("Mean Age"),
-                        textOutput("mean_age")
+                 column(4,
+                        value_box(
+                          title = 'Population Represented',
+                          textOutput("population")
+                        )
                  ),
-                 column(3,
-                        h4("Interviewed Only"),
-                        textOutput("interviewed_only")
-                 ),
-                 column(3,
-                        h4("Interviewed & Examined"),
-                        textOutput("interviewed_examined")
+                 column(4,
+                        value_box(
+                          title = 'Mean Age',
+                          textOutput("mean_age")
+                        )
                  )
                ),
                
@@ -562,15 +628,15 @@ ui <- page_sidebar(
                
                #Visualization
                fluidRow(
-                 column(9,
-                        h3((textOutput("plot_title"))),
-                        plotOutput("main_plot")),
-                 column(3,
-                        h4("Chart Options"))
+                 plotOutput('main_plot')
+                 # column(9,
+                 #        h3((textOutput("plot_title"))),
+                 #        plotOutput("main_plot")),
+                 # column(3,
+                 #        h4("Chart Options"))
                ),
                
                #Results
-               h3("Results"),
                tableOutput("summary_table")
         )
       )
@@ -630,7 +696,7 @@ ui <- page_sidebar(
 )
 
 # Define server logic -----------------------------------------------------
-server <- function(input, output) {
+server <- function(input, output, session) {
   observe({
     nav_select(
       id = "main_content",
@@ -640,8 +706,15 @@ server <- function(input, output) {
 ## Page 1 plots ---- 
   # data for cards
   output$total_n <- renderText(n_distinct(dat$SEQN))
-  output$mean_age <- renderText({
-    round(mean(dat$RIDAGEYR, na.rm = TRUE), 2)
+  output$static_age <- renderText({
+    static_design <- svydesign(ids = ~SDMVPSU,
+                                strata = ~SDMVSTRA,
+                                weights = ~WTINT2YR,
+                                nest = TRUE,
+                                data = dat)
+    
+    paste(svymean(~RIDAGEYR, design = static_design, na.rm = TRUE)%>%
+      round(1), 'years')
           })
   # plots
   output$gender <- renderPlot(gender.plot)
@@ -653,6 +726,46 @@ server <- function(input, output) {
   output$ethnic <- renderPlot(ethn.plot)
 
 ## Page 2 ----
+  #labels
+  x.label <- reactive({
+    as.character(var_label(use.dat()[[input$x.axis]]))
+  })
+  
+  y.label <- reactive({
+    as.character(var_label(use.dat()[[input$y.axis]]))
+  })
+  
+  # Program reset button
+  observeEvent(input$reset_filter,{
+    updateSelectInput(session, 'gender.filter', selected = 'No Filter')
+    updateSliderInput(session, 'age.filter', value = c(age.min, age.max))
+    updateSelectInput(session, 'ethn.filter', selected = 'No Filter')
+    updateSelectInput(session, 'edu.filter', selected = 'No Filter')
+    updateSelectInput(session, 'mart.filter', selected = 'No Filter')
+  })
+  ### Data elements ----
+  use.dat <- reactive({
+    dat %>%
+      filter(
+        (input$gender.filter == 'No Filter' | RIAGENDR == input$gender.filter),
+        (input$ethn.filter == 'No Filter' | RIDRETH3 == input$ethn.filter),
+        (input$edu.filter == 'No Filter' | DMDEDUC2 == input$edu.filter),
+        (input$mart.filter == 'No Filter' | DMDMARTZ == input$mart.filter),
+        (RIDAGEYR >= input$age.filter[1] & RIDAGEYR <= input$age.filter[2]),
+        (!is.na(.data[[input$y.axis]]))
+      )
+  })
+  
+  design <- reactive({
+    svydesign(ids = ~SDMVPSU,
+              strata = ~SDMVSTRA,
+              weights = ~WTINT2YR,
+              nest = TRUE,
+              data = use.dat())
+  })
+  
+  ### Visualizations ----
+
   # Visualization title
   output$plot_title <- renderText({
     if (input$analysis_type == "use") {
@@ -665,30 +778,89 @@ server <- function(input, output) {
   })
   
   #Population Summary
-  output$total_participants <- renderText({"TBD"})
+  output$participants <- renderText({nrow(use.dat())})
   
-  output$mean_age <- renderText({"TBD"})
+  output$mean_age <- renderText({
+    svymean(~RIDAGEYR, design(), na.rm = TRUE) %>%
+      round(1)
+    })
   
-  output$interviewed_only <- renderText({"TBD"})
+  output$population <- renderText({
+    label_number(
+      scale = 1e-6,
+      prefix = '~ ',
+      suffix = " M",
+      accuracy = 0.1
+      )(sum(use.dat()$WTINT2YR, na.rm = TRUE))
+    })
   
   output$interviewed_examined <- renderText({"TBD"})
   
   #Graph placeholder
   output$main_plot <- renderPlot({
-    plot.new()
-    text(0.5, 0.5, "Graph Placeholder")
+    if(input$x.axis == 'RIDAGEYR'){
+      tab() %>%
+        ggplot(aes(.data[[names(tab()[1])]], mean)) +
+        geom_point() +
+        geom_smooth(method = 'loess', se = TRUE) +
+        labs(
+          title = paste('Average', y.label(),'by', x.label()),
+          x = x.label(),
+          y = y.label()
+        )
+    }else {
+    tab() %>%
+      filter(!is.na(.data[[names(tab()[1])]]))%>%
+    ggplot(aes(.data[[names(tab())[1]]]))+
+      geom_col(aes(y = mean),color = 'black', fill = 'lightgrey') +
+      geom_errorbar(aes(ymin = mean-1.96*se,
+                        ymax = mean+1.96*se),
+                    color = 'red', width = 0.2
+                    ) +
+      labs(
+        title = paste('Average', y.label(), 'by', x.label()),
+        x = x.label(),
+        y = y.label(),
+        caption = 'Error bars represent 95% CI'
+      )+
+    NULL
+      }
   })
   
   #Results table placeholder
-  output$summary_table <- renderTable({
-    data.frame(
-      Group = c("Group 1", "Group 2"),
-      n = c(NA, NA),
-      Mean = c(NA, NA),
-      Max = c(NA, NA),
-      Min = c(NA, NA)
-    )
+  summ <- reactive({
+    use.dat() %>%
+    group_by(.data[[input$x.axis]]) %>%
+    summarise(
+      `Survey Participants` = sum(!is.na(.data[[input$y.axis]])),
+      `Represented Population` = sum(WTINT2YR, na.rm = TRUE),
+      min = min(.data[[input$y.axis]], na.rm = TRUE),
+      max = max(.data[[input$y.axis]], na.rm = TRUE),
+      .groups = 'drop'
+    ) %>%
+    rename(!!x.label() := any_of(input$x.axis))
   })
+  
+  avg <- reactive({
+    as.data.frame(
+    svybys(
+      as.formula(paste('~', input$y.axis)),
+      as.formula(paste('~', input$x.axis)),
+      svymean,
+      na.rm = TRUE,
+      design = design()
+    )) %>%
+    rename(!!x.label() := any_of(input$x.axis),
+           'mean' = any_of(input$y.axis))
+  })
+  tab <- reactive(left_join(summ(), avg()))
+  
+  output$summary_table <- renderTable({
+    if(input$x.axis == 'RIDAGEYR'){
+      NULL
+    }else tab()
+  })
+  
 ## Page 3 ----
   # Retrieve selected nutrient information
   selected_nutrient <- reactive({

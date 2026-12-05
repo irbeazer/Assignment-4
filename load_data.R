@@ -84,7 +84,7 @@ demo$RIDEXPRG <- factorize(
   labels = c(
     'Yes, positive lab pregnancy test or self-reported pregnant at exam',
     'The participant was not pregnant at exam',
-    'Cannot ascertain if teh participant is pregnant at exam'
+    'Cannot ascertain if the participant is pregnant at exam'
   )
 )
 
