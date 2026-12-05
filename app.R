@@ -487,7 +487,7 @@ ui <- page_sidebar(
             div(
               value_box(
                 title = 'Mean Age',
-                textOutput('mean_age'),
+                textOutput('static_age'),
                 showcase = bs_icon('cake2'),
                 theme = 'text-cyan'
               )
@@ -535,14 +535,31 @@ ui <- page_sidebar(
                
                selectInput(
                  'y.axis', label = 'Supplement',
-                 choices = c('Number of Daily Supplements',
-                             'Lycopene', 'Lutein + zeaxanthin', 
-                             'Thiamin (Vit B1)', 'Riboflavin (Vit B2)',
-                             'Niacin', 'Viatmin B6', 'Folic Acid', 'Choline',
-                             'Viatmin B12', 'Vitamin C', 'Vitamin K',
-                             'Vitamin D (D2 + D3)', 'Calcium', 'Phosphorus',
-                             'Magnesium', 'Iron', 'Zinc', 'Copper', 'Sodium',
-                             'Potassium', 'Selenium', 'Iodine', 'Caffeine')
+                 choices = c(
+                  'Number of Daily Supplements' = 'DSDCOUNT',
+                  'Lycopene' = 'DSQTLYCO', 
+                  'Lutein + zeaxanthin' = 'DSQTLZ', 
+                  'Thiamin (Vit B1)' = 'DSQTVB1', 
+                  'Riboflavin (Vit B2)' = 'DSQTVB2',
+                  'Niacin' = 'DSQTNIAC', 
+                  'Viatmin B6' = 'DSQTVB6', 
+                  'Folic Acid' = 'DSQTFA', 
+                  'Choline' = 'DSQTCHL',
+                  'Viatmin B12' = 'DSQTVB12', 
+                  'Vitamin C' = 'DSQTVC', 
+                  'Vitamin K' = 'DSQTVK',
+                  'Vitamin D (D2 + D3)' = 'DSQTVD', 
+                  'Calcium' = 'DSQTCALC', 
+                  'Phosphorus' = 'DSQTPHOS',
+                  'Magnesium' = 'DSQTMAGN', 
+                  'Iron' = 'DSQTIRON', 
+                  'Zinc' = 'DSQTZINC', 
+                  'Copper' = 'DSQTCOPP', 
+                  'Sodium' = 'DSQTSODI',
+                  'Potassium' = 'DSQTPOTA', 
+                  'Selenium' = 'DSQTSELE', 
+                  'Iodine' = 'DSQTIODI', 
+                  'Caffeine' = 'DSQTCAFF')
                ),
                hr(),
                h4('Filters'),
@@ -689,8 +706,15 @@ server <- function(input, output, session) {
 ## Page 1 plots ---- 
   # data for cards
   output$total_n <- renderText(n_distinct(dat$SEQN))
-  output$mean_age <- renderText({
-    round(mean(dat$RIDAGEYR, na.rm = TRUE), 2)
+  output$static_age <- renderText({
+    static_design <- svydesign(ids = ~SDMVPSU,
+                                strata = ~SDMVSTRA,
+                                weights = ~WTINT2YR,
+                                nest = TRUE,
+                                data = dat)
+    
+    paste(svymean(~RIDAGEYR, design = static_design, na.rm = TRUE)%>%
+      round(1), 'years')
           })
   # plots
   output$gender <- renderPlot(gender.plot)
@@ -702,6 +726,15 @@ server <- function(input, output, session) {
   output$ethnic <- renderPlot(ethn.plot)
 
 ## Page 2 ----
+  #labels
+  x.label <- reactive({
+    as.character(var_label(use.dat()[[input$x.axis]]))
+  })
+  
+  y.label <- reactive({
+    as.character(var_label(use.dat()[[input$y.axis]]))
+  })
+  
   # Program reset button
   observeEvent(input$reset_filter,{
     updateSelectInput(session, 'gender.filter', selected = 'No Filter')
@@ -731,6 +764,7 @@ server <- function(input, output, session) {
   })
   
   ### Visualizations ----
+
   # Visualization title
   output$plot_title <- renderText({
     if (input$analysis_type == "use") {
@@ -746,7 +780,7 @@ server <- function(input, output, session) {
   output$participants <- renderText({nrow(use.dat())})
   
   output$mean_age <- renderText({
-    svymean(~RIDAGEYR, design()) %>%
+    svymean(~RIDAGEYR, design(), na.rm = TRUE) %>%
       round(1)
     })
   
@@ -777,7 +811,29 @@ server <- function(input, output, session) {
   
   #Results table placeholder
   output$summary_table <- renderTable({
-    use.dat()
+    
+    tab <- use.dat() %>%
+      group_by(.data[[input$x.axis]]) %>%
+      summarise(
+        Population = sum(WTINT2YR, na.rm = TRUE),
+        min = min(.data[[input$y.axis]], na.rm = TRUE),
+        max = max(.data[[input$y.axis]], na.rm = TRUE),
+        .groups = 'drop'
+      ) %>%
+      rename(!!x.label() := any_of(input$x.axis))
+    
+    avg <- as.data.frame(
+      svybys(
+      as.formula(paste('~', input$y.axis)),
+      as.formula(paste('~', input$x.axis)),
+      svymean,
+      na.rm = TRUE,
+      design = design()
+    )) %>%
+      rename(!!x.label() := any_of(input$x.axis),
+             'mean' = any_of(input$y.axis))
+
+   left_join(tab, avg)
   })
 ## Page 3 ----
   # Retrieve selected nutrient information
