@@ -6,7 +6,8 @@ library(bslib)
 library(bsicons)
 library(tidyverse)
 library(scales)
-
+library(survey)
+options(survey.lonely.psu = "adjust")
 # load data
 source('load_data.R')
 
@@ -585,21 +586,23 @@ ui <- page_sidebar(
                
                #Population summary
                fluidRow(
-                 column(3,
-                        h4( "Survey Participants"),
-                        textOutput("participants")
+                 column(4,
+                        value_box(
+                          title = 'Survey Participants',
+                          textOutput("participants")
+                        )
                  ),
-                 column(3,
-                        h4("Population Represented"),
-                        textOutput("population")
+                 column(4,
+                        value_box(
+                          title = 'Population Represented',
+                          textOutput("population")
+                        )
                  ),
-                 column(3,
-                        h4("Mean Age"),
-                        textOutput("mean_age")
-                 ),
-                 column(3,
-                        h4("Interviewed & Examined"),
-                        textOutput("interviewed_examined")
+                 column(4,
+                        value_box(
+                          title = 'Mean Age',
+                          textOutput("mean_age")
+                        )
                  )
                ),
                
@@ -709,6 +712,14 @@ server <- function(input, output) {
       )
   })
   
+  design <- reactive({
+    svydesign(ids = ~SDMVPSU,
+              strata = ~SDMVSTRA,
+              weights = ~WTINT2YR,
+              nest = TRUE,
+              data = use.dat())
+  })
+  
   ### Visualizations ----
   # Visualization title
   output$plot_title <- renderText({
@@ -724,9 +735,19 @@ server <- function(input, output) {
   #Population Summary
   output$participants <- renderText({nrow(use.dat())})
   
-  output$mean_age <- renderText({"TBD"})
+  output$mean_age <- renderText({
+    svymean(~RIDAGEYR, design()) %>%
+      round(1)
+    })
   
-  output$population <- renderText({sum(use.dat()$WTINT2YR, na.rm = TRUE)})
+  output$population <- renderText({
+    label_number(
+      scale = 1e-6,
+      prefix = '~ ',
+      suffix = " M",
+      accuracy = 0.1
+      )(sum(use.dat()$WTINT2YR, na.rm = TRUE))
+    })
   
   output$interviewed_examined <- renderText({"TBD"})
   
