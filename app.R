@@ -12,7 +12,8 @@ options(survey.lonely.psu = "adjust")
 source('load_data.R')
 
 # Variables and stuff -----------------------------------------------------
-
+age.min <- min(dat$RIDAGEYR)
+age.max <- max(dat$RIDAGEYR)
 ## Page 1 ----
 app.overview <- list(
   h4('Project'),
@@ -547,8 +548,8 @@ ui <- page_sidebar(
                h4('Filters'),
                
                sliderInput('age.filter', label = 'Age (years)',
-                      min = min(dat$RIDAGEYR), max = max(dat$RIDAGEYR),
-                      value = c(min(dat$RIDAGEYR), max = max(dat$RIDAGEYR))),
+                      min = age.min, max = age.max,
+                      value = c(age.min, max = age.max)),
                
                selectInput(
                  'gender.filter', label = 'Gender',
@@ -570,7 +571,7 @@ ui <- page_sidebar(
                  choices = c('No Filter', levels(dat$DMDMARTZ))
                ),
                
-               actionButton("reset_demographics", "Reset")
+               actionButton("reset_filter", "Reset")
                
                ),
         
@@ -678,7 +679,7 @@ ui <- page_sidebar(
 )
 
 # Define server logic -----------------------------------------------------
-server <- function(input, output) {
+server <- function(input, output, session) {
   observe({
     nav_select(
       id = "main_content",
@@ -701,6 +702,14 @@ server <- function(input, output) {
   output$ethnic <- renderPlot(ethn.plot)
 
 ## Page 2 ----
+  # Program reset button
+  observeEvent(input$reset_filter,{
+    updateSelectInput(session, 'gender.filter', selected = 'No Filter')
+    updateSliderInput(session, 'age.filter', value = c(age.min, age.max))
+    updateSelectInput(session, 'ethn.filter', selected = 'No Filter')
+    updateSelectInput(session, 'edu.filter', selected = 'No Filter')
+    updateSelectInput(session, 'mart.filter', selected = 'No Filter')
+  })
   ### Data elements ----
   use.dat <- reactive({
     dat %>%
@@ -708,7 +717,8 @@ server <- function(input, output) {
         (input$gender.filter == 'No Filter' | RIAGENDR == input$gender.filter),
         (input$ethn.filter == 'No Filter' | RIDRETH3 == input$ethn.filter),
         (input$edu.filter == 'No Filter' | DMDEDUC2 == input$edu.filter),
-        (input$mart.filter == 'No Filter' | DMDMARTZ == input$mart.filter)
+        (input$mart.filter == 'No Filter' | DMDMARTZ == input$mart.filter),
+        (RIDAGEYR >= input$age.filter[1] & RIDAGEYR <= input$age.filter)
       )
   })
   
