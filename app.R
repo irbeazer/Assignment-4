@@ -797,16 +797,14 @@ server <- function(input, output, session) {
   
   #Graph placeholder
   output$main_plot <- renderPlot({
-    plot.dat <- as.data.frame(svybys(
-      ~DSDCOUNT,
-      as.formula(paste('~',input$x.axis)),
-      svymean,
-      na.rm = TRUE,
-      design = design()
-    ))
     
-    ggplot(plot.dat, aes(.data[[input$x.axis]], DSDCOUNT))+
-      geom_col() 
+    ggplot(tab(), aes(.data[[names(tab())[1]]]))+
+      geom_col(aes(y = mean),color = 'black', fill = 'lightgrey') +
+      geom_errorbar(aes(ymin = mean-1.96*se,
+                        ymax = mean+1.96*se),
+                    color = 'red', width = 0.2
+                    ) +
+    NULL
   })
   
   #Results table placeholder
