@@ -517,10 +517,10 @@ ui <- page_sidebar(
         column(3,
                
                #Demographic filters
-               h3("Demographics"),
+               h3("Compare"),
                
                selectInput(
-                 'demo.compare', label = 'Select Demographic to Compare',
+                 'demo.compare', label = 'Demographic',
                  choices = c(
                    'Gender',
                    'Age',
@@ -531,7 +531,19 @@ ui <- page_sidebar(
                  )
                  ),
                
-               h4('Filter'),
+               selectInput(
+                 'supp.compare', label = 'Supplement',
+                 choices = c('Number of Daily Supplements',
+                             'Lycopene', 'Lutein + zeaxanthin', 
+                             'Thiamin (Vit B1)', 'Riboflavin (Vit B2)',
+                             'Niacin', 'Viatmin B6', 'Folic Acid', 'Choline',
+                             'Viatmin B12', 'Vitamin C', 'Vitamin K',
+                             'Vitamin D (D2 + D3)', 'Calcium', 'Phosphorus',
+                             'Magnesium', 'Iron', 'Zinc', 'Copper', 'Sodium',
+                             'Potassium', 'Selenium', 'Iodine', 'Caffeine')
+               ),
+               hr(),
+               h4('Filters'),
                
                sliderInput('age.filter', label = 'Age (years)',
                       min = min(dat$RIDAGEYR), max = max(dat$RIDAGEYR),
@@ -557,14 +569,9 @@ ui <- page_sidebar(
                  choices = c('No Filter', levels(dat$DMDMARTZ))
                ),
                
-               actionButton("reset_demographics", "Reset"),
+               actionButton("reset_demographics", "Reset")
                
-               hr(),
-               
-               #Supplement analysis
-               h3("Supplement analysis"),
-               
-               actionButton("reset_supplements", "Reset")),
+               ),
         
         #Right Section
         column(9,
