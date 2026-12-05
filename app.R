@@ -522,19 +522,19 @@ ui <- page_sidebar(
                h3("Compare"),
                
                selectInput(
-                 'demo.compare', label = 'Demographic',
+                 'x.axis', label = 'Demographic',
                  choices = c(
-                   'Gender',
-                   'Age',
-                   'Race/Ethnicity',
-                   'Education',
-                   'Marital Status',
-                   'Pregnancy Status'
+                   'Gender' = 'RIAGENDR',
+                   'Age' = 'RIDAGEYR',
+                   'Race/Ethnicity' = 'RIDRETH3',
+                   'Education' = 'DMDEDUC2',
+                   'Marital Status' = 'DMDMARTZ',
+                   'Pregnancy Status' = 'RIDEXPRG'
                  )
                  ),
                
                selectInput(
-                 'supp.compare', label = 'Supplement',
+                 'y.axis', label = 'Supplement',
                  choices = c('Number of Daily Supplements',
                              'Lycopene', 'Lutein + zeaxanthin', 
                              'Thiamin (Vit B1)', 'Riboflavin (Vit B2)',
@@ -763,8 +763,16 @@ server <- function(input, output, session) {
   
   #Graph placeholder
   output$main_plot <- renderPlot({
-    plot.new()
-    text(0.5, 0.5, "Graph Placeholder")
+    plot.dat <- as.data.frame(svybys(
+      ~DSDCOUNT,
+      as.formula(paste('~',input$x.axis)),
+      svymean,
+      na.rm = TRUE,
+      design = design()
+    ))
+    
+    ggplot(plot.dat, aes(.data[[input$x.axis]], DSDCOUNT))+
+      geom_col()
   })
   
   #Results table placeholder
