@@ -595,12 +595,12 @@ ui <- page_sidebar(
         #Right Section
         column(9,
                #Analysis tabs
-               tabsetPanel(
-                 id = "analysis_type",
-                 tabPanel("Supplement Use", value = "use"),
-                 tabPanel("Supplement Count", value = "count"),
-                 tabPanel("Nutrient Totals", value = "nutrients")
-               ),
+               # tabsetPanel(
+               #   id = "analysis_type",
+               #   tabPanel("Supplement Use", value = "use"),
+               #   tabPanel("Supplement Count", value = "count"),
+               #   tabPanel("Nutrient Totals", value = "nutrients")
+               # ),
                
                #Population summary
                fluidRow(
@@ -628,15 +628,15 @@ ui <- page_sidebar(
                
                #Visualization
                fluidRow(
-                 column(9,
-                        h3((textOutput("plot_title"))),
-                        plotOutput("main_plot")),
-                 column(3,
-                        h4("Chart Options"))
+                 plotOutput('main_plot')
+                 # column(9,
+                 #        h3((textOutput("plot_title"))),
+                 #        plotOutput("main_plot")),
+                 # column(3,
+                 #        h4("Chart Options"))
                ),
                
                #Results
-               h3("Results"),
                tableOutput("summary_table")
         )
       )
@@ -798,6 +798,17 @@ server <- function(input, output, session) {
   
   #Graph placeholder
   output$main_plot <- renderPlot({
+    if(input$x.axis == 'RIDAGEYR'){
+      tab() %>%
+        ggplot(aes(.data[[names(tab()[1])]], mean)) +
+        geom_point() +
+        geom_smooth(method = 'loess', se = TRUE) +
+        labs(
+          title = paste('Average', y.label(),'by', x.label()),
+          x = x.label(),
+          y = y.label()
+        )
+    }else {
     tab() %>%
       filter(!is.na(.data[[names(tab()[1])]]))%>%
     ggplot(aes(.data[[names(tab())[1]]]))+
@@ -806,7 +817,14 @@ server <- function(input, output, session) {
                         ymax = mean+1.96*se),
                     color = 'red', width = 0.2
                     ) +
+      labs(
+        title = paste('Average', y.label(), 'by', x.label()),
+        x = x.label(),
+        y = y.label(),
+        caption = 'Error bars represent 95% CI'
+      )+
     NULL
+      }
   })
   
   #Results table placeholder
@@ -837,7 +855,11 @@ server <- function(input, output, session) {
   })
   tab <- reactive(left_join(summ(), avg()))
   
-  output$summary_table <- renderTable(tab())
+  output$summary_table <- renderTable({
+    if(input$x.axis == 'RIDAGEYR'){
+      NULL
+    }else tab()
+  })
   
 ## Page 3 ----
   # Retrieve selected nutrient information
