@@ -13,7 +13,7 @@ source('load_data.R')
 # Variables and stuff -----------------------------------------------------
 
 ## Page 1 ----
-overview <- list(
+app.overview <- list(
   h4('Project'),
   p(
     'This app allows users to explore potential relationships between various demographics and dietary supplement use.'
@@ -465,7 +465,7 @@ ui <- page_sidebar(
         card(
           card_header('Overview'),
           card_body(
-            overview
+            app.overview
           )
         ),
 # right panel
@@ -510,14 +510,52 @@ ui <- page_sidebar(
     nav_panel(
       'data',
       value = 'explore',
-      h2('Explore'),
+      h2('Explore the Data'),
       fluidRow(
         
         #Left section
         column(3,
                
                #Demographic filters
-               h3("Demographic Filters"),
+               h3("Demographics"),
+               
+               selectInput(
+                 'demo.compare', label = 'Select Demographic to Compare',
+                 choices = c(
+                   'Gender',
+                   'Age',
+                   'Race/Ethnicity',
+                   'Education',
+                   'Marital Status',
+                   'Pregnancy Status'
+                 )
+                 ),
+               
+               h4('Filter'),
+               
+               sliderInput('age.filter', label = 'Age (years)',
+                      min = min(dat$RIDAGEYR), max = max(dat$RIDAGEYR),
+                      value = c(min(dat$RIDAGEYR), max = max(dat$RIDAGEYR))),
+               
+               selectInput(
+                 'gender.filter', label = 'Gender',
+                  choices = c('No Filter', levels(dat$RIAGENDR))
+                 ),
+               
+               selectInput(
+                 'ethn.filter',label = 'Race/Ethnicity',
+                  choices = c('No Filter', levels(dat$RIDRETH3))
+                 ),
+               
+               selectInput(
+                 'edu.filter', label = 'Education Level',
+                 choices = c('No Filter', levels(dat$DMDEDUC2))
+               ),
+               
+               selectInput(
+                 'mart.filter', label = 'Marital Status',
+                 choices = c('No Filter', levels(dat$DMDMARTZ))
+               ),
                
                actionButton("reset_demographics", "Reset"),
                
