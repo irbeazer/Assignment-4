@@ -751,7 +751,8 @@ server <- function(input, output, session) {
         (input$ethn.filter == 'No Filter' | RIDRETH3 == input$ethn.filter),
         (input$edu.filter == 'No Filter' | DMDEDUC2 == input$edu.filter),
         (input$mart.filter == 'No Filter' | DMDMARTZ == input$mart.filter),
-        (RIDAGEYR >= input$age.filter[1] & RIDAGEYR <= input$age.filter)
+        (RIDAGEYR >= input$age.filter[1] & RIDAGEYR <= input$age.filter[2]),
+        (!is.na(.data[[input$y.axis]]))
       )
   })
   
@@ -797,8 +798,9 @@ server <- function(input, output, session) {
   
   #Graph placeholder
   output$main_plot <- renderPlot({
-    
-    ggplot(tab(), aes(.data[[names(tab())[1]]]))+
+    tab() %>%
+      filter(!is.na(.data[[names(tab()[1])]]))%>%
+    ggplot(aes(.data[[names(tab())[1]]]))+
       geom_col(aes(y = mean),color = 'black', fill = 'lightgrey') +
       geom_errorbar(aes(ymin = mean-1.96*se,
                         ymax = mean+1.96*se),
@@ -812,7 +814,8 @@ server <- function(input, output, session) {
     use.dat() %>%
     group_by(.data[[input$x.axis]]) %>%
     summarise(
-      Population = sum(WTINT2YR, na.rm = TRUE),
+      `Survey Participants` = sum(!is.na(.data[[input$y.axis]])),
+      `Represented Population` = sum(WTINT2YR, na.rm = TRUE),
       min = min(.data[[input$y.axis]], na.rm = TRUE),
       max = max(.data[[input$y.axis]], na.rm = TRUE),
       .groups = 'drop'
