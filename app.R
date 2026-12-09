@@ -425,9 +425,15 @@ nutrient_info <- list(
 )
 # Define UI for application -----------------------------------------------
 ui <- page_sidebar(
-  
   title = 'NHANES Supplement Explorer',
-  # navigation sidebar
+  theme = bs_theme(
+    version = 5,
+    bg = "white",
+    fg = "black",
+    primary = "palevioletred"
+  ),
+  
+  # Navigation sidebar
   sidebar = sidebar(
     title = "Main Navigation",
     open = TRUE,
@@ -517,124 +523,120 @@ ui <- page_sidebar(
         
         #Left section
         column(3,
-               
-               #Demographic filters
-               h3("Compare"),
-               
-               selectInput(
-                 'x.axis', label = 'Demographic',
-                 choices = c(
-                   'Gender' = 'RIAGENDR',
-                   'Age' = 'RIDAGEYR',
-                   'Race/Ethnicity' = 'RIDRETH3',
-                   'Education' = 'DMDEDUC2',
-                   'Marital Status' = 'DMDMARTZ',
-                   'Pregnancy Status' = 'RIDEXPRG'
+               # Demographic filters
+               card(
+                 card_header("Demographic Filters",
+                             style = "background-color: mistyrose;"),
+                 card_body(
+                   gap = "6px",
+                   sliderInput(
+                     "age.filter",
+                     label = "Age (years)",
+                     min = age.min,
+                     max = age.max,
+                     value = c(age.min, age.max)
+                   ),
+                   selectInput(
+                     "gender.filter", label = "Gender",
+                     choices = c("No Filter", levels(dat$RIAGENDR))
+                   ),
+                   selectInput(
+                     "ethn.filter", label = "Race/Ethnicity",
+                     choices = c("No Filter", levels(dat$RIDRETH3))
+                   ),
+                   selectInput(
+                     "edu.filter", label = "Education Level",
+                     choices = c("No Filter", levels(dat$DMDEDUC2))
+                   ),
+                   selectInput(
+                     "mart.filter", label = "Marital Status",
+                     choices = c("No Filter", levels(dat$DMDMARTZ))
+                   ),
+                   
+                   hr(style = "margin: 8px 0;"),
+                   
+                   selectInput(
+                     "x.axis", label = "Compare by",
+                     choices = c(
+                       "Gender" = "RIAGENDR",
+                       "Age" = "RIDAGEYR",
+                       "Race/Ethnicity" = "RIDRETH3",
+                       "Education" = "DMDEDUC2",
+                       "Marital Status" = "DMDMARTZ",
+                       "Pregnancy Status" = "RIDEXPRG"
+                     )
+                   ),
+                   actionButton("reset_filter", "Reset")
                  )
-                 ),
-               
-               selectInput(
-                 'y.axis', label = 'Supplement',
-                 choices = c(
-                  'Number of Daily Supplements' = 'DSDCOUNT',
-                  'Lycopene' = 'DSQTLYCO', 
-                  'Lutein + zeaxanthin' = 'DSQTLZ', 
-                  'Thiamin (Vit B1)' = 'DSQTVB1', 
-                  'Riboflavin (Vit B2)' = 'DSQTVB2',
-                  'Niacin' = 'DSQTNIAC', 
-                  'Viatmin B6' = 'DSQTVB6', 
-                  'Folic Acid' = 'DSQTFA', 
-                  'Choline' = 'DSQTCHL',
-                  'Viatmin B12' = 'DSQTVB12', 
-                  'Vitamin C' = 'DSQTVC', 
-                  'Vitamin K' = 'DSQTVK',
-                  'Vitamin D (D2 + D3)' = 'DSQTVD', 
-                  'Calcium' = 'DSQTCALC', 
-                  'Phosphorus' = 'DSQTPHOS',
-                  'Magnesium' = 'DSQTMAGN', 
-                  'Iron' = 'DSQTIRON', 
-                  'Zinc' = 'DSQTZINC', 
-                  'Copper' = 'DSQTCOPP', 
-                  'Sodium' = 'DSQTSODI',
-                  'Potassium' = 'DSQTPOTA', 
-                  'Selenium' = 'DSQTSELE', 
-                  'Iodine' = 'DSQTIODI', 
-                  'Caffeine' = 'DSQTCAFF')
-               ),
-               hr(),
-               h4('Filters'),
-               
-               sliderInput('age.filter', label = 'Age (years)',
-                      min = age.min, max = age.max,
-                      value = c(age.min, max = age.max)),
-               
-               selectInput(
-                 'gender.filter', label = 'Gender',
-                  choices = c('No Filter', levels(dat$RIAGENDR))
-                 ),
-               
-               selectInput(
-                 'ethn.filter',label = 'Race/Ethnicity',
-                  choices = c('No Filter', levels(dat$RIDRETH3))
-                 ),
-               
-               selectInput(
-                 'edu.filter', label = 'Education Level',
-                 choices = c('No Filter', levels(dat$DMDEDUC2))
                ),
                
-               selectInput(
-                 'mart.filter', label = 'Marital Status',
-                 choices = c('No Filter', levels(dat$DMDMARTZ))
-               ),
-               
-               actionButton("reset_filter", "Reset")
-               
-               ),
+               # Supplement analysis
+               card(
+                 card_header("Supplement Analysis",
+                             style = "background-color: mistyrose;"),
+                 card_body(gap = "6px",
+                           uiOutput("supplement_controls"),
+                   actionButton("reset_supplements", "Reset"))
+               )
+        ),
         
         #Right Section
         column(9,
                #Analysis tabs
-               # tabsetPanel(
-               #   id = "analysis_type",
-               #   tabPanel("Supplement Use", value = "use"),
-               #   tabPanel("Supplement Count", value = "count"),
-               #   tabPanel("Nutrient Totals", value = "nutrients")
-               # ),
+                tabsetPanel(
+                  id = "analysis_type",
+                  tabPanel("Supplement Use", value = "use"),
+                  tabPanel("Usage Patterns", value = "count"),
+                  tabPanel("Nutrient Intake", value = "nutrients"),
+                  selected = "count"
+                ),
+               
+               br(),
                
                #Population summary
                fluidRow(
                  column(4,
                         value_box(
-                          title = 'Survey Participants',
-                          textOutput("participants")
+                          title = "Survey Participants",
+                          value = textOutput("participants"),
+                          theme = value_box_theme(bg = "mistyrose", 
+                                                  fg = "black"),
+                          height = "140px"
                         )
                  ),
                  column(4,
                         value_box(
-                          title = 'Population Represented',
-                          textOutput("population")
+                          title = "Population Represented",
+                          value = textOutput("population"),
+                          theme = value_box_theme(bg = "lavender", 
+                                                  fg = "black"),
+                          height = "140px"
                         )
                  ),
                  column(4,
                         value_box(
-                          title = 'Mean Age',
-                          textOutput("mean_age")
+                          title = "Mean Age",
+                          value = textOutput("mean_age"),
+                          theme = value_box_theme(bg = "lightcyan", 
+                                                  fg = "black"),
+                          height = "140px"
                         )
                  )
                ),
-               
-               hr(),
+               hr(style = "margin: 12px 0;"),
                
                #Visualization
                fluidRow(
-                 plotOutput('main_plot')
-                 # column(9,
-                 #        h3((textOutput("plot_title"))),
-                 #        plotOutput("main_plot")),
-                 # column(3,
-                 #        h4("Chart Options"))
-               ),
+                 column(9,
+                        h4(textOutput("plot_title"), align = "center"),
+                        p(textOutput("plot_description"),
+                          style = "text-align: center; font-size: 14px; 
+                          color: dimgray;"),
+                        plotOutput("main_plot")
+                 ),
+                 column(3,
+                        h4("Chart Options"))
+                ),
                
                #Results
                tableOutput("summary_table")
@@ -726,6 +728,56 @@ server <- function(input, output, session) {
   output$ethnic <- renderPlot(ethn.plot)
 
 ## Page 2 ----
+  # Supplement Analysis controls
+  output$supplement_controls <- renderUI({
+    if (input$analysis_type == "use") {
+      tagList(
+        selectInput("use.measure", "Supplement Use",
+                    choices = c("Both", "Supplement Users", "Non-users"))
+      )
+    } else if (input$analysis_type == "count") {
+      tagList(
+        selectInput("y.axis", "Supplement",
+                    choices = c("Number of Supplements" = "DSDCOUNT")),
+        selectInput("statistic", "Statistic",
+                    choices = c("Mean", "Median")),
+        selectInput("population.filter", "Population",
+                    choices = c("All Participants", "Supplement Users"))
+      )
+    } else {
+      tagList(
+        selectInput("y.axis", "Nutrient", choices = c(
+          "Lycopene" = "DSQTLYCO",
+          "Lutein + Zeaxanthin" = "DSQTLZ",
+          "Thiamin (Vit B1)" = "DSQTVB1",
+          "Riboflavin (Vit B2)" = "DSQTVB2",
+          "Niacin" = "DSQTNIAC",
+          "Vitamin B6" = "DSQTVB6",
+          "Folic Acid" = "DSQTFA",
+          "Choline" = "DSQTCHL",
+          "Vitamin B12" = "DSQTVB12",
+          "Vitamin C" = "DSQTVC",
+          "Vitamin K" = "DSQTVK",
+          "Vitamin D (D2 + D3)" = "DSQTVD",
+          "Calcium" = "DSQTCALC",
+          "Phosphorus" = "DSQTPHOS",
+          "Magnesium" = "DSQTMAGN",
+          "Iron" = "DSQTIRON",
+          "Zinc" = "DSQTZINC",
+          "Copper" = "DSQTCOPP",
+          "Sodium" = "DSQTSODI",
+          "Potassium" = "DSQTPOTA",
+          "Selenium" = "DSQTSELE",
+          "Iodine" = "DSQTIODI",
+          "Caffeine" = "DSQTCAFF"
+        ), selected = "DSQTVD"),
+        selectInput("statistic", "Statistic",
+                    choices = c("Mean", "Median")),
+        selectInput("population.filter", "Population",
+                    choices = c("All Participants", "Supplement Users"))
+      )
+    }
+  })
   #labels
   x.label <- reactive({
     as.character(var_label(use.dat()[[input$x.axis]]))
@@ -744,6 +796,39 @@ server <- function(input, output, session) {
     updateSelectInput(session, 'mart.filter', selected = 'No Filter')
   })
   ### Data elements ----
+  supp.use.dat <- reactive({
+    dat %>%
+      filter(
+        (input$gender.filter == "No Filter" | RIAGENDR == input$gender.filter),
+        (input$ethn.filter == "No Filter" | RIDRETH3 == input$ethn.filter),
+        (input$edu.filter == "No Filter" | DMDEDUC2 == input$edu.filter),
+        (input$mart.filter == "No Filter" | DMDMARTZ == input$mart.filter),
+        (RIDAGEYR >= input$age.filter[1] & RIDAGEYR <= input$age.filter[2]),
+        DSD010 %in% c("Yes", "No")
+      ) %>%
+      mutate(supp_use = ifelse(DSD010 == "Yes", 1, 0))
+  })
+  
+  supp.use.design <- reactive({
+    svydesign(ids = ~SDMVPSU,
+              strata = ~SDMVSTRA,
+              weights = ~WTINT2YR,
+              nest = TRUE,
+              data = supp.use.dat())
+  })
+  
+  supp.use.avg <- reactive({
+    as.data.frame(
+      svybys(
+        ~supp_use,
+        as.formula(paste("~", input$x.axis)),
+        svymean,
+        na.rm = TRUE,
+        design = supp.use.design()
+      )
+    )
+  })
+  
   use.dat <- reactive({
     dat %>%
       filter(
@@ -771,9 +856,20 @@ server <- function(input, output, session) {
     if (input$analysis_type == "use") {
       "Supplement Use"
     } else if (input$analysis_type == "count") {
-      "Supplement Count"
+      "Usage Patterns"
     } else {
-      "Nutrient Totals"
+      "Nutrient Intake"
+    }
+  })
+  
+  # Visualization description
+  output$plot_description <- renderText({
+    if (input$analysis_type == "use") {
+      "Explore who uses dietary supplements across different demographics."
+    } else if (input$analysis_type == "count") {
+      "Explore how many dietary supplements people take and how this varies across demographics."
+    } else {
+      "Explore the amount of individual nutrients people get from dietary supplements."
     }
   })
   
@@ -798,6 +894,17 @@ server <- function(input, output, session) {
   
   #Graph placeholder
   output$main_plot <- renderPlot({
+    if (input$analysis_type == "use") {
+      supp.use.avg() %>%
+        ggplot(aes(x = .data[[input$x.axis]], y = supp_use)) +
+        geom_col(fill = "pink", color = "black") +
+        scale_y_continuous(labels = percent_format()) +
+        labs(
+          title = "Percentage of Participants Using Supplements",
+          x = as.character(var_label(dat[[input$x.axis]])),
+          y = "Supplement Use (%)"
+        )
+    } else
     if(input$x.axis == 'RIDAGEYR'){
       tab() %>%
         ggplot(aes(.data[[names(tab()[1])]], mean)) +
