@@ -1,0 +1,8 @@
+/* Page 3 - Nutrient subheadings */
+#overview h4, #risks h4 {
+  border: 1px solid lightgray;
+  border-radius: 5px;
+  padding: 8px;
+  font-size: 18px;
+  font-weight: bold;
+}

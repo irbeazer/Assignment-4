@@ -421,6 +421,99 @@ nutrient_info <- list(
         target = "_blank"
       )
     )
+  ),
+  # Magnesium
+  "Magnesium" = list(
+    overview = tagList(
+      p("Magnesium is an essential mineral that our bodies
+        need to function properly. It is involved in over
+        300 enzyme reactions and plays an important role
+        in energy production, muscle and nerve function
+        and bone health."),
+      h4("Food Sources"),
+      p("Leafy green vegetables such as spinach, nuts,
+        seeds, beans, whole grains and fortified cereals.")
+    ),
+    
+    benefits = tags$ul(
+      tags$li("Helps our bodies produce energy."),
+      tags$li("Supports proper muscle and nerve function."),
+      tags$li("Helps regulate blood sugar and blood pressure."),
+      tags$li("Helps build and maintain healthy bones.")
+    ),
+    
+    intake = data.frame(
+      "Age Group" = c(
+        "Birth to 6 months",
+        "7-12 months",
+        "1-3 years",
+        "4-8 years",
+        "9-13 years",
+        "14-18 years (Male)",
+        "14-18 years (Female)",
+        "Adults (Male)",
+        "Adults (Female)",
+        "Pregnancy (Teens)",
+        "Pregnancy (Adults)",
+        "Breastfeeding (Teens)",
+        "Breastfeeding (Adults)"
+      ),
+      "Daily Intake" = c(
+        "30 mg",
+        "75 mg",
+        "80 mg",
+        "130 mg",
+        "240 mg",
+        "410 mg",
+        "360 mg",
+        "400-420 mg",
+        "310-320 mg",
+        "400 mg",
+        "350-360 mg",
+        "360 mg",
+        "310-320 mg"
+      ),
+      check.names = FALSE
+    ),
+    
+    intake_note = p("The recommended daily intake includes
+                    magnesium from both food and supplements."),
+    
+    risks = tagList(
+      h4("Deficiency"),
+      p("Not getting enough magnesium can cause fatigue,
+        weakness, nausea and loss of appetite. In more
+        severe cases, it can also cause muscle cramps,
+        numbness and irregular heart rhythms."),
+      
+      h4("Excessive Intake"),
+      p("Too much magnesium from supplements or medications
+        can cause diarrhea, nausea and stomach cramps.
+        Extremely high amounts can also affect our heart
+        function."),
+      
+      h4("Adult Upper Limit"),
+      p("350 mg a day. Unlike some other nutrients, this
+        limit only applies to magnesium from supplements
+        and medications, not magnesium found in food.")
+    ),
+    
+    
+    references = tagList(
+      p("To learn more about magnesium, visit the following
+        resources from the NIH Office of Dietary Supplements:"),
+      tags$a(
+        "Consumer Fact Sheet",
+        href = "https://ods.od.nih.gov/factsheets/Magnesium-Consumer/",
+        target = "_blank"
+      ),
+      tags$br(),
+      tags$a(
+        "Health Professional Fact Sheet",
+        href = "https://ods.od.nih.gov/factsheets/Magnesium-HealthProfessional/",
+        target = "_blank"
+      )
+    )
   )
 )
 # Define UI for application -----------------------------------------------
@@ -431,6 +524,12 @@ ui <- page_sidebar(
     bg = "white",
     fg = "black",
     primary = "palevioletred"
+  ),
+  
+  tags$head(
+    tags$link(rel = "stylesheet",
+              type = "text/css",
+              href = "styles.css")
   ),
   
   # Navigation sidebar
@@ -647,41 +746,49 @@ ui <- page_sidebar(
     nav_panel(
       'Learn',
       value = 'learn',
-      h2('Learn'),
+      h2("Learn About the Nutrients", align = "center"),
       selectInput(
         "nutrient",
         "Select a vitamin or mineral:",
-        choices = names(nutrient_info),
+        choices = sort(names(nutrient_info)),
         width = "100%"
       ),
       
       h2(textOutput("nutrient_name"), align = "center"),
       
       # First row
-      fluidRow(
-        column(6,
-               h3("Overview & Uses"),
-               uiOutput("overview")
-        ),
+      layout_columns(
+        col_widths = c(6, 6),
+               card(
+                 card_header("Overview & Uses",
+                             style = "background-color: mistyrose;"),
+                 card_body(uiOutput("overview"))
+      ),
         
-        column(6,
-               h3("Benefits"),
-               uiOutput("benefits")
-        )
+               card(
+                 card_header("Benefits",
+                             style = "background-color: mistyrose;"),
+                 card_body(uiOutput("benefits"))
+              )
       ),
       
       # Second row
-      fluidRow(
-        column(6,
-               h3("Recommended Intake"),
-               tableOutput("intake"),
-               uiOutput("intake_note")
+      layout_columns(
+       col_widths = c(6, 6),
+               card(
+                 card_header("Recommended Intake",
+                             style = "background-color: mistyrose;"),
+                 card_body(
+                   tableOutput("intake"),
+                   uiOutput("intake_note")
+               )
         ),
-        
-        column(6,
-               h3("Risks & Side Effects"),
-               uiOutput("risks")
-        )
+
+               card(
+                 card_header("Risks & Side Effects",
+                             style = "background-color: mistyrose;"),
+                 card_body(uiOutput("risks"))
+               )
       ),
       
       # References
@@ -770,7 +877,7 @@ server <- function(input, output, session) {
           "Selenium" = "DSQTSELE",
           "Iodine" = "DSQTIODI",
           "Caffeine" = "DSQTCAFF"
-        ), selected = "DSQTVD"),
+        ), selected = explore_selection()),
         selectInput("statistic", "Statistic",
                     choices = c("Mean", "Median")),
         selectInput("population.filter", "Population",
@@ -892,7 +999,7 @@ server <- function(input, output, session) {
   
   output$interviewed_examined <- renderText({"TBD"})
   
-  #Graph placeholder
+  #Graph visual
   output$main_plot <- renderPlot({
     if (input$analysis_type == "use") {
       supp.use.avg() %>%
@@ -934,7 +1041,7 @@ server <- function(input, output, session) {
       }
   })
   
-  #Results table placeholder
+  #Results table 
   summ <- reactive({
     use.dat() %>%
     group_by(.data[[input$x.axis]]) %>%
@@ -1002,6 +1109,37 @@ server <- function(input, output, session) {
   # Risks and side effects
   output$risks <- renderUI({
     selected_nutrient()$risks
+  })
+  
+  # Store nutrient selection for Page 2
+  explore_selection <- reactiveVal("DSQTVD")
+  
+  # Navigate to the nutrient exploration page
+  observeEvent(input$explore_nutrient, {
+    nutrient_variables <- c(
+      "Vitamin D" = "DSQTVD",
+      "Vitamin C" = "DSQTVC",
+      "Vitamin B12" = "DSQTVB12",
+      "Iron" = "DSQTIRON",
+      "Magnesium" = "DSQTMAGN"
+    )
+    
+    explore_selection(nutrient_variables[[input$nutrient]])
+    
+    nav_select(
+      id = "main_nav",
+      selected = "explore"
+    )
+    updateTabsetPanel(
+      session,
+      "analysis_type",
+      selected = "nutrients"
+    )
+    updateSelectInput(
+      session,
+      "y.axis",
+      selected = explore_selection()
+    )
   })
   
   # References
