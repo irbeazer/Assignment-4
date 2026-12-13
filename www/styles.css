@@ -1,5 +1,20 @@
+/* Page 2 - Analysis tabs */
+.nav-tabs {
+  display: flex;
+  width: 100%;
+}
+
+.nav-tabs > li {
+  flex: 1;
+  text-align: center;
+}
+
+.nav-tabs > li > a {
+  width: 100%;
+}
+
 /* Page 3 - Nutrient subheadings */
-#overview h4, #risks h4 {
+#overview h4, #risks h4, .section-heading { background-color: ",
   border: 1px solid lightgray;
   border-radius: 5px;
   padding: 8px;

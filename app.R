@@ -16,11 +16,11 @@ age.min <- min(dat$RIDAGEYR)
 age.max <- max(dat$RIDAGEYR)
 ## Page 1 ----
 app.overview <- list(
-  h4('Project'),
+  h4('Project', class = 'section-heading'),
   p(
     'This app allows users to explore potential relationships between various demographics and dietary supplement use.'
   ),
-  h4('Data'),
+  h4('Data', class = 'section-heading'),
   p('The data used in this project comes from the August 2021-August 2023 cycle of the ',
     a('National Health and Nutrition Examination Survey (NHANES).',
       href = 'https://www.cdc.gov/nchs/nhanes/index.html',
@@ -49,20 +49,21 @@ gender.plot <- ggplot(dat, aes(x = RIAGENDR, weight = WTINT2YR))+
   ) +
   theme(legend.position = 'none')
 
-age.plot <- ggplot(dat, aes(RIDAGEYR, weight = WTINT2YR)) +
-  geom_density(colour = 'black', fill = 'lightgrey') +
+age.plot <- function(fill_color) {
+  ggplot(dat, aes(RIDAGEYR, weight = WTINT2YR)) +
+    geom_density(colour = 'black', fill = fill_color) +
   theme_classic() +
   labs(
     title = 'Age Distribution',
     y = 'Density'
   )
+}
 
 supp.plot <- ggplot(dat, aes(DSD010, fill = DSD010, weight = WTINT2YR)) +
   geom_bar(aes(y = after_stat(count/sum(count))),
            color = 'black')+
   theme_classic() +
   theme(legend.position = 'none') +
-  scale_fill_brewer(palette = 'Set2') +
   scale_y_continuous(labels = percent_format()) +
   labs(
     title = 'Supplement Use',
@@ -516,9 +517,41 @@ nutrient_info <- list(
     )
   )
 )
+
+# App color palettes
+app_palettes <- list(
+    "Pastel" = c("palevioletred", "mistyrose", "lavender", "lightcyan"),
+    "Blush" = c("palevioletred", "mistyrose", "lightpink", "lavenderblush"),
+    "Ocean" = c("steelblue", "lightblue", "aliceblue", "paleturquoise"),
+    "Lavender" = c("mediumpurple", "lavender", "thistle", "plum"),
+    "Sage" = c("seagreen", "honeydew", "palegreen", "lightyellow"),
+    "Peach" = c("coral", "peachpuff", "antiquewhite", "mistyrose"),
+    "Sorbet" = c("red", "lightcoral", "palegreen", "lavender"),
+    "Bold" = c("firebrick", "tomato", "gold", "royalblue"),
+    "Rainbow" = c("red", "orange", "gold", "limegreen",
+                  "deepskyblue", "indigo", "violet"),
+    "Black & White" = c("black", "white", "gainsboro", "lightgray")
+  )
+
 # Define UI for application -----------------------------------------------
 ui <- page_sidebar(
-  title = 'NHANES Supplement Explorer',
+  title = fluidRow(
+    style = "width: 100%; align-items: center;",
+    column(2),
+    column(8,
+    div("NHANES Supplement Explorer", 
+              style = "text-align: center;
+              font-size: 24px; font-weight: bold;")),
+    column(2,
+           div(style = "text-align: right;",
+               popover(
+                 bs_icon("palette", size = "2em",
+                         style = "color: var(--bs-primary);"),
+                 radioButtons("app_palette", "App Color Theme",
+                              choices = names(app_palettes),
+                              selected = "Pastel")
+               )))
+  ),
   theme = bs_theme(
     version = 5,
     bg = "white",
@@ -531,6 +564,7 @@ ui <- page_sidebar(
               type = "text/css",
               href = "styles.css")
   ),
+  uiOutput("palette_style"),
   
   # Navigation sidebar
   sidebar = sidebar(
@@ -570,14 +604,15 @@ ui <- page_sidebar(
         col_widths = c(5, 7),
 ## Page 1 ----
         card(
-          card_header('Overview'),
+          card_header('Overview', class = "palette-header"),
           card_body(
             app.overview
           )
         ),
 # right panel
         card(
-          card_header('Who is Taking Supplements?'),
+          card_header('Who is Taking Supplements?',
+                      class = "palette-header"),
           # top bar
           layout_columns(
             col_widths = c(6, 6),
@@ -586,7 +621,8 @@ ui <- page_sidebar(
                 title = 'Total # of Participants',
                 textOutput('total_n'),
                 showcase = bs_icon('people'),
-                theme = 'text-green'
+                theme = value_box_theme(bg = "transparent", fg = "black"),
+                class = "palette-box-one"
               )
             ),
             div(
@@ -594,7 +630,8 @@ ui <- page_sidebar(
                 title = 'Mean Age',
                 textOutput('static_age'),
                 showcase = bs_icon('cake2'),
-                theme = 'text-cyan'
+                theme = value_box_theme(bg = "transparent", fg = "black"),
+                class = "palette-box-two"
               )
             )
           ),
@@ -625,7 +662,7 @@ ui <- page_sidebar(
                # Demographic filters
                card(
                  card_header("Demographic Filters",
-                             style = "background-color: mistyrose;"),
+                             class = "palette-header"),
                  card_body(
                    gap = "6px",
                    sliderInput(
@@ -672,7 +709,7 @@ ui <- page_sidebar(
                # Supplement analysis
                card(
                  card_header("Supplement Analysis",
-                             style = "background-color: mistyrose;"),
+                             class = "palette-header"),
                  card_body(gap = "6px",
                            uiOutput("supplement_controls"),
                    actionButton("reset_supplements", "Reset"))
@@ -687,7 +724,7 @@ ui <- page_sidebar(
                   tabPanel("Supplement Use", value = "use"),
                   tabPanel("Usage Patterns", value = "count"),
                   tabPanel("Nutrient Intake", value = "nutrients"),
-                  selected = "count"
+                  selected = "use"
                 ),
                
                br(),
@@ -698,8 +735,9 @@ ui <- page_sidebar(
                         value_box(
                           title = "Survey Participants",
                           value = textOutput("participants"),
-                          theme = value_box_theme(bg = "mistyrose", 
+                          theme = value_box_theme(bg = "transparent",
                                                   fg = "black"),
+                          class = "palette-box-one",
                           height = "140px"
                         )
                  ),
@@ -707,8 +745,9 @@ ui <- page_sidebar(
                         value_box(
                           title = "Population Represented",
                           value = textOutput("population"),
-                          theme = value_box_theme(bg = "lavender", 
+                          theme = value_box_theme(bg = "transparent",
                                                   fg = "black"),
+                          class = "palette-box-two",
                           height = "140px"
                         )
                  ),
@@ -716,8 +755,9 @@ ui <- page_sidebar(
                         value_box(
                           title = "Mean Age",
                           value = textOutput("mean_age"),
-                          theme = value_box_theme(bg = "lightcyan", 
+                          theme = value_box_theme(bg = "transparent",
                                                   fg = "black"),
+                          class = "palette-box-three",
                           height = "140px"
                         )
                  )
@@ -734,7 +774,27 @@ ui <- page_sidebar(
                         plotOutput("main_plot")
                  ),
                  column(3,
-                        h4("Chart Options"))
+                        card(
+                          card_header("Chart Options",
+                                      class = "palette-header"),
+                          card_body(
+                            gap = "6px",
+                            uiOutput("chart_controls"),
+                            selectInput("color.palette", "Chart Color",
+                                        choices = c("Pink" = "pink",
+                                                    "Blue" = "lightblue",
+                                                    "Purple" = "plum",
+                                                    "Green" = "palegreen",
+                                                    "Orange" = "peachpuff",
+                                                    "Yellow" = "khaki",
+                                                    "Gray" = "lightgrey",
+                                                    "Royal Blue" = "royalblue",
+                                                    "Red" = "tomato",
+                                                    "Violet" = "violet"
+                                                    )),
+                            actionButton("reset_chart", "Reset")
+                          )
+                        ))
                 ),
                
                #Results
@@ -761,13 +821,13 @@ ui <- page_sidebar(
         col_widths = c(6, 6),
                card(
                  card_header("Overview & Uses",
-                             style = "background-color: mistyrose;"),
+                             class = "palette-header"),
                  card_body(uiOutput("overview"))
       ),
         
                card(
                  card_header("Benefits",
-                             style = "background-color: mistyrose;"),
+                             class = "palette-header"),
                  card_body(uiOutput("benefits"))
               )
       ),
@@ -777,7 +837,7 @@ ui <- page_sidebar(
        col_widths = c(6, 6),
                card(
                  card_header("Recommended Intake",
-                             style = "background-color: mistyrose;"),
+                             class = "palette-header"),
                  card_body(
                    tableOutput("intake"),
                    uiOutput("intake_note")
@@ -786,7 +846,7 @@ ui <- page_sidebar(
 
                card(
                  card_header("Risks & Side Effects",
-                             style = "background-color: mistyrose;"),
+                             class = "palette-header"),
                  card_body(uiOutput("risks"))
                )
       ),
@@ -806,6 +866,50 @@ ui <- page_sidebar(
 
 # Define server logic -----------------------------------------------------
 server <- function(input, output, session) {
+  # App color theme
+  selected_palette <- reactive({
+    app_palettes[[input$app_palette]]
+  })
+  observe({
+    session$setCurrentTheme(
+      bs_theme(
+        version = 5,
+        bg = "white",
+        fg = "black",
+        primary = selected_palette()[1]
+      )
+    )
+  })
+  
+  # App palette styling
+  output$palette_style <- renderUI({
+    req(input$app_palette)
+    tags$style(paste0(
+      ".palette-header { background-color: ",
+      if (input$app_palette == "Rainbow") "deepskyblue" else selected_palette()[2], "; }
+     .palette-box-one { background-color: ", selected_palette()[2], " !important; }
+     .palette-box-two { background-color: ", selected_palette()[3], " !important; }
+     .palette-box-three { background-color: ", selected_palette()[4], " !important; }"
+    ))
+  })
+  
+  # Match graph color to app theme
+  observeEvent(input$app_palette, {
+    updateSelectInput(session, "color.palette",
+                      selected = switch(input$app_palette,
+                                        "Pastel" = "pink",
+                                        "Blush" = "pink",
+                                        "Ocean" = "lightblue",
+                                        "Lavender" = "plum",
+                                        "Sage" = "palegreen",
+                                        "Peach" = "peachpuff",
+                                        "Sorbet" = "khaki",
+                                        "Bold" = "royalblue",
+                                        "Rainbow" = "violet",
+                                        "Black & White" = "lightgrey"))
+  })
+  
+  #Navigation
   observe({
     nav_select(
       id = "main_content",
@@ -828,26 +932,71 @@ server <- function(input, output, session) {
   # plots
   output$gender <- renderPlot(gender.plot)
   
-  output$age <- renderPlot(age.plot)
+  output$age <- renderPlot({
+    age.plot(selected_palette()[2])
+  })
   
-  output$supp <- renderPlot(supp.plot)
+  output$supp <- renderPlot({
+    supp.plot +
+      scale_fill_manual(values = c("Yes" = selected_palette()[1],
+                                   "No" = selected_palette()[3]))
+  })
   
   output$ethnic <- renderPlot(ethn.plot)
 
 ## Page 2 ----
+  # Chart type controls
+  output$chart_controls <- renderUI({
+    if (input$x.axis == "RIDAGEYR") {
+      selectInput("chart.type", "Chart Type",
+                  choices = c("Scatter Plot", "Line Plot"))
+    } else if (input$x.axis %in% c("RIAGENDR", "RIDEXPRG")) {
+      selectInput("chart.type", "Chart Type",
+                  choices = c("Bar Chart", "Horizontal Bar Chart"))
+    } else {
+      selectInput("chart.type", "Chart Type",
+                  choices = c("Bar Chart", "Horizontal Bar Chart",
+                              "Point Plot"))
+    }
+  })
+  
+  # Reset chart options
+  observeEvent(input$reset_chart, {
+    updateSelectInput(session, "color.palette",
+                      selected =  switch(input$app_palette,
+                                         "Pastel" = "pink",
+                                         "Blush" = "pink",
+                                         "Ocean" = "lightblue",
+                                         "Lavender" = "plum",
+                                         "Sage" = "palegreen",
+                                         "Peach" = "peachpuff",
+                                         "Sorbet" = "khaki",
+                                         "Bold" = "tomato",
+                                         "Rainbow" = "violet",
+                                         "Black & White" = "lightgrey"))
+    if (input$x.axis == "RIDAGEYR") {
+      updateSelectInput(session, "chart.type",
+                        selected = "Scatter Plot")
+    } else {
+      updateSelectInput(session, "chart.type",
+                        selected = "Bar Chart")
+    }
+  })
+  
   # Supplement Analysis controls
   output$supplement_controls <- renderUI({
     if (input$analysis_type == "use") {
       tagList(
         selectInput("use.measure", "Supplement Use",
-                    choices = c("Both", "Supplement Users", "Non-users"))
+                    choices = c("All Participants", "Supplement Users", 
+                                "Non-users"))
       )
     } else if (input$analysis_type == "count") {
       tagList(
-        selectInput("y.axis", "Supplement",
-                    choices = c("Number of Supplements" = "DSDCOUNT")),
-        selectInput("statistic", "Statistic",
-                    choices = c("Mean", "Median")),
+        tags$div(style = "display: none;",
+                 selectInput("y.axis", "Supplement",
+                             choices = c("Number of Supplements" 
+                                         = "DSDCOUNT"))),
         selectInput("population.filter", "Population",
                     choices = c("All Participants", "Supplement Users"))
       )
@@ -878,8 +1027,6 @@ server <- function(input, output, session) {
           "Iodine" = "DSQTIODI",
           "Caffeine" = "DSQTCAFF"
         ), selected = explore_selection()),
-        selectInput("statistic", "Statistic",
-                    choices = c("Mean", "Median")),
         selectInput("population.filter", "Population",
                     choices = c("All Participants", "Supplement Users"))
       )
@@ -894,7 +1041,7 @@ server <- function(input, output, session) {
     as.character(var_label(use.dat()[[input$y.axis]]))
   })
   
-  # Program reset button
+  # Demographic filter reset button
   observeEvent(input$reset_filter,{
     updateSelectInput(session, 'gender.filter', selected = 'No Filter')
     updateSliderInput(session, 'age.filter', value = c(age.min, age.max))
@@ -902,8 +1049,27 @@ server <- function(input, output, session) {
     updateSelectInput(session, 'edu.filter', selected = 'No Filter')
     updateSelectInput(session, 'mart.filter', selected = 'No Filter')
   })
+  # Supplement analysis reset button
+  observeEvent(input$reset_supplements, {
+    if (input$analysis_type == "use") {
+      updateSelectInput(session, "use.measure",
+                        selected = "All Participants")
+    } else if (input$analysis_type == "count") {
+      updateSelectInput(session, "y.axis",
+                        selected = "DSDCOUNT")
+      updateSelectInput(session, "population.filter",
+                        selected = "All Participants")
+    } else {
+      updateSelectInput(session, "y.axis",
+                        selected = "DSQTVD")
+      updateSelectInput(session, "population.filter",
+                        selected = "All Participants")
+    }
+  })
+  
   ### Data elements ----
   supp.use.dat <- reactive({
+    req(input$use.measure)
     dat %>%
       filter(
         (input$gender.filter == "No Filter" | RIAGENDR == input$gender.filter),
@@ -913,7 +1079,9 @@ server <- function(input, output, session) {
         (RIDAGEYR >= input$age.filter[1] & RIDAGEYR <= input$age.filter[2]),
         DSD010 %in% c("Yes", "No")
       ) %>%
-      mutate(supp_use = ifelse(DSD010 == "Yes", 1, 0))
+      mutate(supp_use = ifelse(
+        DSD010 == ifelse(input$use.measure == "Non-users", "No", "Yes"),
+        1, 0))
   })
   
   supp.use.design <- reactive({
@@ -925,6 +1093,14 @@ server <- function(input, output, session) {
   })
   
   supp.use.avg <- reactive({
+    if (input$use.measure == "All Participants") {
+      return(supp.use.dat() %>%
+               filter(!is.na(.data[[input$x.axis]])) %>%
+               group_by(.data[[input$x.axis]]) %>%
+               summarise(supp_use = sum(WTINT2YR, na.rm = TRUE),
+                         .groups = "drop") %>%
+               mutate(supp_use = supp_use / sum(supp_use)))
+    }
     as.data.frame(
       svybys(
         ~supp_use,
@@ -937,6 +1113,7 @@ server <- function(input, output, session) {
   })
   
   use.dat <- reactive({
+    req(input$y.axis, input$population.filter)
     dat %>%
       filter(
         (input$gender.filter == 'No Filter' | RIAGENDR == input$gender.filter),
@@ -944,7 +1121,8 @@ server <- function(input, output, session) {
         (input$edu.filter == 'No Filter' | DMDEDUC2 == input$edu.filter),
         (input$mart.filter == 'No Filter' | DMDMARTZ == input$mart.filter),
         (RIDAGEYR >= input$age.filter[1] & RIDAGEYR <= input$age.filter[2]),
-        (!is.na(.data[[input$y.axis]]))
+        (!is.na(.data[[input$y.axis]])),
+        (input$population.filter == "All Participants" | DSD010 == "Yes")
       )
   })
   
@@ -981,10 +1159,25 @@ server <- function(input, output, session) {
   })
   
   #Population Summary
-  output$participants <- renderText({nrow(use.dat())})
+  summary.dat <- reactive({
+    if (input$analysis_type == "use") {
+      supp.use.dat()
+    } else {
+      use.dat()
+    }
+  })
+  summary.design <- reactive({
+    if (input$analysis_type == "use") {
+      supp.use.design()
+    } else {
+      design()
+    }
+  })
+  
+  output$participants <- renderText({nrow(summary.dat())})
   
   output$mean_age <- renderText({
-    svymean(~RIDAGEYR, design(), na.rm = TRUE) %>%
+    svymean(~RIDAGEYR, summary.design(), na.rm = TRUE) %>%
       round(1)
     })
   
@@ -994,20 +1187,37 @@ server <- function(input, output, session) {
       prefix = '~ ',
       suffix = " M",
       accuracy = 0.1
-      )(sum(use.dat()$WTINT2YR, na.rm = TRUE))
+      )(sum(summary.dat()$WTINT2YR, na.rm = TRUE))
     })
   
   output$interviewed_examined <- renderText({"TBD"})
   
   #Graph visual
   output$main_plot <- renderPlot({
+    req(input$chart.type, input$color.palette)
     if (input$analysis_type == "use") {
       supp.use.avg() %>%
         ggplot(aes(x = .data[[input$x.axis]], y = supp_use)) +
-        geom_col(fill = "pink", color = "black") +
+        (if (input$chart.type %in% c("Bar Chart", "Horizontal Bar Chart")) {
+          geom_col(fill = input$color.palette, color = "black")
+        } else if (input$chart.type == "Line Plot") {
+          geom_line(color = input$color.palette)
+        } else {
+          geom_point(color = input$color.palette, size = 4)
+        }) +
+        (if (input$chart.type == "Horizontal Bar Chart") {
+          coord_flip()
+        }) +
         scale_y_continuous(labels = percent_format()) +
+        theme_classic() +
         labs(
-          title = "Percentage of Participants Using Supplements",
+          title = if (input$use.measure == "All Participants") {
+            "Distribution of Participants"
+          } else if (input$use.measure == "Non-users") {
+            "% of Participants Not Using Supplements"
+          } else {
+            "% of Participants Using Supplements"
+          },
           x = as.character(var_label(dat[[input$x.axis]])),
           y = "Supplement Use (%)"
         )
@@ -1015,8 +1225,13 @@ server <- function(input, output, session) {
     if(input$x.axis == 'RIDAGEYR'){
       tab() %>%
         ggplot(aes(.data[[names(tab()[1])]], mean)) +
-        geom_point() +
+        (if (input$chart.type == "Line Plot") {
+          geom_line(color = input$color.palette)
+        } else {
+          geom_point(color = input$color.palette, size = 4)
+        }) +
         geom_smooth(method = 'loess', se = TRUE) +
+        theme_classic()+
         labs(
           title = paste('Average', y.label(),'by', x.label()),
           x = x.label(),
@@ -1026,11 +1241,21 @@ server <- function(input, output, session) {
     tab() %>%
       filter(!is.na(.data[[names(tab()[1])]]))%>%
     ggplot(aes(.data[[names(tab())[1]]]))+
-      geom_col(aes(y = mean),color = 'black', fill = 'lightgrey') +
+        (if (input$chart.type %in% c("Bar Chart", "Horizontal Bar Chart")) {
+          geom_col(aes(y = mean), color = "black",
+                   fill = input$color.palette)
+        } else {
+          geom_point(aes(y = mean), color = input$color.palette,
+                     size = 4)
+        }) +
+        (if (input$chart.type == "Horizontal Bar Chart") {
+          coord_flip()
+        }) +
       geom_errorbar(aes(ymin = mean-1.96*se,
                         ymax = mean+1.96*se),
                     color = 'red', width = 0.2
                     ) +
+        theme_classic() +
       labs(
         title = paste('Average', y.label(), 'by', x.label()),
         x = x.label(),
@@ -1042,6 +1267,18 @@ server <- function(input, output, session) {
   })
   
   #Results table 
+  supp.use.summ <- reactive({
+    supp.use.dat() %>%
+      filter(input$use.measure == "All Participants" | supp_use == 1,
+             !is.na(.data[[input$x.axis]])) %>%
+      group_by(.data[[input$x.axis]]) %>%
+      summarise(
+        `Survey Participants` = n(),
+        `Represented Population` = sum(WTINT2YR, na.rm = TRUE),
+        .groups = "drop"
+      )
+  })
+  
   summ <- reactive({
     use.dat() %>%
     group_by(.data[[input$x.axis]]) %>%
@@ -1072,6 +1309,14 @@ server <- function(input, output, session) {
   output$summary_table <- renderTable({
     if(input$x.axis == 'RIDAGEYR'){
       NULL
+    }else if(input$analysis_type == "use"){
+      left_join(supp.use.summ(), supp.use.avg(),
+                by = input$x.axis) %>%
+        mutate(supp_use = round(supp_use * 100, 2)) %>%
+        select(-any_of("se")) %>%
+        rename("Percentage (%)" = supp_use,
+               !!as.character(var_label(dat[[input$x.axis]])) :=
+                 any_of(input$x.axis))
     }else tab()
   })
   
