@@ -14,7 +14,7 @@
 }
 
 /* Page 3 - Nutrient subheadings */
-#overview h4, #risks h4, .section-heading { background-color: ",
+#overview h4, #risks h4, .section-heading {
   border: 1px solid lightgray;
   border-radius: 5px;
   padding: 8px;
