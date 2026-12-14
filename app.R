@@ -526,7 +526,7 @@ app_palettes <- list(
     "Lavender" = c("mediumpurple", "lavender", "thistle", "plum"),
     "Sage" = c("seagreen", "honeydew", "palegreen", "lightyellow"),
     "Peach" = c("coral", "peachpuff", "antiquewhite", "mistyrose"),
-    "Sorbet" = c("red", "lightcoral", "palegreen", "lavender"),
+    "Sorbet" = c("lightblue", "lightcoral", "palegreen", "lavender"),
     "Bold" = c("firebrick", "tomato", "gold", "royalblue"),
     "Rainbow" = c("red", "orange", "gold", "limegreen",
                   "deepskyblue", "indigo", "violet"),
